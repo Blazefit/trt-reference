@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRT Optimization Reference — Nick Trigilli Framework</title>
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --card: #ffffff;
+            --blue: #0071e3;
+            --text: #1d1d1f;
+            --text-secondary: #86868b;
+            --border: #d2d2d7;
+            --green: #34c759;
+            --red: #ff3b30;
+            --yellow: #ff9500;
+            --purple: #af52de;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header { text-align: center; padding: 40px 20px; background: linear-gradient(135deg, #1d1d1f 0%, #2d2d30 100%); color: white; border-radius: 16px; margin-bottom: 30px; }
+        .header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+        .header p { color: rgba(255,255,255,0.7); font-size: 1rem; }
+        .header .source { font-size: 0.85rem; color: rgba(255,255,255,0.5); margin-top: 12px; }
+        
+        /* Disclaimer */
+        .disclaimer { background: #fff3cd; border: 1px solid #ffc107; border-radius: 12px; padding: 16px; margin-bottom: 24px; font-size: 0.9rem; color: #856404; }
+        
+        /* Core thesis */
+        .thesis { background: var(--card); border-radius: 16px; padding: 28px; margin-bottom: 24px; border: 1px solid var(--border); }
+        .thesis h2 { color: var(--blue); font-size: 1.2rem; margin-bottom: 16px; }
+        .thesis p { font-size: 1.05rem; line-height: 1.7; }
+        .thesis .highlight { background: linear-gradient(120deg, #a8e6cf 0%, #dcedc1 100%); padding: 2px 6px; border-radius: 4px; }
+        
+        /* Lever cards */
+        .lever { background: var(--card); border-radius: 16px; padding: 24px; margin-bottom: 20px; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+        .lever:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        .lever-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+        .lever-num { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; color: white; flex-shrink: 0; }
+        .lever h3 { font-size: 1.15rem; font-weight: 600; }
+        .lever-subtitle { font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px; }
+        
+        /* Lever colors */
+        .l1 .lever-num { background: #ff6b6b; }
+        .l2 .lever-num { background: #4ecdc4; }
+        .l3 .lever-num { background: #ffe66d; color: #333; }
+        .l4 .lever-num { background: #a78bfa; }
+        .l5 .lever-num { background: #f97316; }
+        
+        /* Table styles */
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9rem; }
+        th { background: #f0f0f5; padding: 10px 12px; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); }
+        td { padding: 10px 12px; border-bottom: 1px solid #eee; }
+        tr:hover td { background: #fafafa; }
+        .metric { font-weight: 600; color: var(--blue); }
+        .action { color: var(--green); font-weight: 600; }
+        .danger { color: var(--red); font-weight: 600; }
+        
+        /* Badges */
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .optimal { background: #d1fae5; color: #065f46; }
+        .warning { background: #fef3c7; color: #92400e; }
+        .critical { background: #fee2e2; color: #991b1b; }
+        
+        /* Collapsible content */
+        .lever-content { display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #eee; }
+        .lever.expanded .lever-content { display: block; }
+        .expand-hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 8px; }
+        
+        /* Escalation section */
+        .escalation { background: var(--card); border-radius: 16px; padding: 28px; margin-bottom: 24px; border: 2px solid var(--blue); }
+        .escalation h2 { color: var(--blue); margin-bottom: 20px; }
+        .step { background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 16px; border-left: 4px solid var(--blue); }
+        .step h4 { color: var(--blue); margin-bottom: 12px; font-size: 1rem; }
+        .step ul { margin-left: 20px; font-size: 0.9rem; }
+        .step li { margin-bottom: 6px; }
+        
+        /* Quick reference */
+        .quick-ref { background: #1d1d1f; color: white; border-radius: 16px; padding: 24px; margin-top: 30px; }
+        .quick-ref h3 { color: var(--blue); margin-bottom: 16px; font-size: 1.1rem; }
+        .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .ref-item { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 14px; }
+        .ref-item .label { font-size: 0.75rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.05em; }
+        .ref-item .value { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+        
+        /* Footer */
+        .footer { text-align: center; padding: 30px; color: var(--text-secondary); font-size: 0.85rem; }
+        .footer a { color: var(--blue); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>TRT 5 Levers Protocol</h1>
+            <p>Nick Trigilli Framework — Data Reference & Action Guide</p>
+            <div class="source">Source: <a href="https://youtu.be/aztHsXG-IbQ" style="color:rgba(255,255,255,0.7)">YouTube</a> &nbsp;|&nbsp; Added: May 2026</div>
+        </div>
+
+        <div class="disclaimer">
+            <strong>Educational Only.</strong> Nothing on this page is medical advice. All hormone protocols should be run under medical supervision. Do not make changes without consulting a qualified TRT physician.
+        </div>
+
+        <div class="thesis">
+            <h2>Core Thesis</h2>
+            <p>Most men on TRT get <strong>30% of the results they should.</strong> Not because their dose is too low — because their body isn't built to use what they're already taking.</p>
+            <br>
+            <p>Get the 5 levers dialed in → current dose performs like it was doubled.</p>
+            <p>Push 200–300mg → body finally <span class="highlight">cashes that check</span>.</p>
+        </div>
+
+        <!-- LEVER 1: ESTRADIOL -->
+        <div class="lever l1" onclick="toggleLever(this)">
+            <div class="lever-header">
+                <div class="lever-num">1</div>
+                <div>
+                    <h3>Estradiol Balance</h3>
+                    <div class="lever-subtitle">Most common reason men feel like garbage on TRT</div>
+                </div>
+            </div>
+            <table>
+                <tr><th>Marker</th><th>Optimal Range</th><th>Action</th></tr>
+                <tr><td class="metric">Estradiol (E2)</td><td><span class="badge optimal">20–30 pg/mL</span></td><td>Not just "in range"</td></tr>
+                <tr><td class="metric">High E2</td><td>—</td><td class="danger">>45-50 = symptoms; >60-70 = severe</td></tr>
+                <tr><td class="metric">Low E2</td><td>—</td><td class="danger">Crashed from AI = same symptoms</td></tr>
+                <tr><td class="metric">Assay Type</td><td>—</td><td><strong>Sensitive assay required</strong> (not total estrogen)</td></tr>
+            </table>
+            <div class="lever-content">
+                <h4 style="margin-bottom:10px;">Management Actions</h4>
+                <table>
+                    <tr><th>Action</th><th>Details</th></tr>
+                    <tr><td class="action">Injection Frequency</td><td>1-2x/week → <strong>Daily or EOD</strong></td></tr>
+                    <tr><td class="action">Body Fat</td><td>Target <strong>&lt;15%</strong> — non-negotiable, no AI replaces this</td></tr>
+                    <tr><td class="action">Aromatase Inhibitor</td><td>Low-dose anastrozole only if elevated despite body comp — fine-tune, not fix</td></tr>
+                    <tr><td class="action">DIM</td><td>300-400mg daily — broccoli/cauliflower support estrogen metabolism</td></tr>
+                    <tr><td class="action">Calcium D-Glucarate</td><td>500mg with meals — blocks gut estrogen absorption</td></tr>
+                    <tr><td class="action">Tudca</td><td>500-1000mg — liver protection</td></tr>
+                    <tr><td class="action">Alcohol</td><td class="danger">ELIMINATE — most potent aromatase activator in existence</td></tr>
+                </table>
+                <h4 style="margin:16px 0 10px;">Symptoms of Uncontrolled E2</h4>
+                <p>Libido swings, mood swings, water retention, belly fat, general malaise.</p>
+            </div>
+            <div class="expand-hint">Click to expand full protocol →</div>
+        </div>
+
+        <!-- LEVER 2: INSULIN -->
+        <div class="lever l2" onclick="toggleLever(this)">
+            <div class="lever-header">
+                <div class="lever-num">2</div>
+                <div>
+                    <h3>Insulin Sensitivity</h3>
+                    <div class="lever-subtitle">Most common reason men see ZERO results from TRT</div>
+                </div>
+            </div>
+            <table>
+                <tr><th>Marker</th><th>Optimal</th><th>Doctor's "Normal"</th><th>Red Flag</th></tr>
+                <tr><td class="metric">Fasting Insulin</td><td><span class="badge optimal">&lt;5 mIU/L</span></td><td>&lt;25</td><td class="danger">&gt;10</td></tr>
+                <tr><td class="metric">Fasting Glucose</td><td><span class="badge optimal">&lt;90 mg/dL</span></td><td>&lt;100</td><td class="danger">&gt;99</td></tr>
+                <tr><td class="metric">HOMA-IR</td><td><span class="badge optimal">&lt;1.0</span></td><td>&lt;2.5</td><td class="danger">&gt;2.0 = NO fix works</td></tr>
+            </table>
+            <div class="lever-content">
+                <h4 style="margin-bottom:10px;">Three Destruction Mechanisms</h4>
+                <ol style="margin-left:20px; font-size:0.9rem;">
+                    <li><strong>SHBG rises</strong> → binds free T → biologically unavailable</li>
+                    <li><strong>Visceral fat accumulates</strong> → most aromatase-dense tissue → feeds E2 problem</li>
+                    <li><strong>Androgen receptor sensitivity drops</strong> → T can't signal muscle tissue</li>
+                </ol>
+                <h4 style="margin:16px 0 10px;">Fix Protocol</h4>
+                <table>
+                    <tr><th>Action</th><th>Details</th></tr>
+                    <tr><td class="action">Carb Timing</td><td>Pre- and post-workout only — when insulin sensitivity peaks</td></tr>
+                    <tr><td class="action">Resistance Training</td><td>3-5x per week — muscle is primary glucose disposal site</td></tr>
+                    <tr><td class="action">Walking</td><td>8,000-10,000 steps daily — especially after meals</td></tr>
+                    <tr><td class="action">Peptides</td><td>Retatrutide, Semaglutide/Tirzepatide, Tesamorelin</td></tr>
+                </table>
+            </div>
+            <div class="expand-hint">Click to expand full protocol →</div>
+        </div>
+
+        <!-- LEVER 3: GUT HEALTH -->
+        <div class="lever l3" onclick="toggleLever(this)">
+            <div class="lever-header">
+                <div class="lever-num">3</div>
+                <div>
+                    <h3>Gut Health & Estrobolome</h3>
+                    <div class="lever-subtitle">Why "normal" labs can still feel like high E2</div>
+                </div>
+            </div>
+            <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:12px;">The estrobolome clears spent estrogen. When disrupted: reabsorption via enterohepatic recirculation → symptoms with "normal" labs.</p>
+            <table>
+                <tr><th>Supplement</th><th>Dose</th><th>Purpose</th></tr>
+                <tr><td class="metric">Calcium D-Glucarate</td><td><span class="badge optimal">500mg with meals</span></td><td>Blocks gut estrogen absorption</td></tr>
+                <tr><td class="metric">DIM</td><td><span class="badge optimal">300-400mg daily</span></td><td>Phase 2 liver detox, clears estrogen metabolites</td></tr>
+                <tr><td class="metric">Tudca</td><td><span class="badge optimal">500-1000mg</span></td><td>Liver protection on hormone protocols</td></tr>
+                <tr><td class="metric">Fiber</td><td><span class="badge optimal">30-40g daily</span></td><td>Binds and carries out estrogen metabolites</td></tr>
+                <tr><td class="metric">Probiotics</td><td><span class="badge optimal">90+ day course</span></td><td>Rebuild estrobolome after antibiotics</td></tr>
+                <tr><td class="metric">BPC-157 + KPV</td><td><span class="badge optimal">Standard doses</span></td><td>Dramatically rebuild gut lining</td></tr>
+            </table>
+            <div class="lever-content">
+                <h4 style="margin-bottom:10px;">Estrobolome Disruptors — Eliminate</h4>
+                <p><span class="danger">Alcohol</span> (damages gut lining + disrupts estrobolome + drives aromatase + taxes liver — all at once)</p>
+                <p>Antibiotics, processed food, chronic stress, poor sleep</p>
+                <h4 style="margin:16px 0 10px;">Liver Monitoring</h4>
+                <p>Pull <strong>AST and ALT at every blood panel</strong> — elevated liver enzymes = earliest signal of system stress.</p>
+            </div>
+            <div class="expand-hint">Click to expand full protocol →</div>
+        </div>
+
+        <!-- LEVER 4: THYROID & CORTISOL -->
+        <div class="lever l4" onclick="toggleLever(this)">
+            <div class="lever-header">
+                <div class="lever-num">4</div>
+                <div>
+                    <h3>Thyroid & Cortisol</h3>
+                    <div class="lever-subtitle">What most doctors completely miss</div>
+                </div>
+            </div>
+            <table>
+                <tr><th>Marker</th><th>Optimal</th><th>What It Tells You</th></tr>
+                <tr><td class="metric">TSH</td><td><span class="badge optimal">1.0–2.0</span></td><td>Not just "in range" — subclinical hypothyroidism</td></tr>
+                <tr><td class="metric">Free T3</td><td><span class="badge optimal">Upper 3rd of range</span></td><td>Active hormone cells use; bottom of range = problem</td></tr>
+                <tr><td class="metric">Free T4</td><td>Mid-to-upper range</td><td>Precursor; low = production problem</td></tr>
+                <tr><td class="metric">Reverse T3</td><td><span class="badge optimal">Low/undetected</span></td><td>Elevated = T4 going to inactive blocker</td></tr>
+                <tr><td class="metric">AM Cortisol (9am)</td><td><span class="badge optimal">15-20 mcg/dL</span></td><td>Chronically high or low = HPA dysregulation</td></tr>
+            </table>
+            <div class="lever-content">
+                <h4 style="margin-bottom:10px;">Why TSH Misleads</h4>
+                <p>TSH can look normal while Free T3 sits at bottom of range. Doctor says fine. Body says no — cells running at half capacity, T conversion at tissue level slowed.</p>
+                <h4 style="margin:16px 0 10px;">Fix Protocol</h4>
+                <table>
+                    <tr><th>Action</th><th>Details</th></tr>
+                    <tr><td class="action">Pull ALL 4 thyroid markers</td><td>Not just TSH — every panel</td></tr>
+                    <tr><td class="action">Morning cortisol at 9am</td><td>Before 10am — HPA axis draw</td></tr>
+                    <tr><td class="action">Ashwagandha</td><td>600mg daily — clinical cortisol reduction + T improvement</td></tr>
+                    <tr><td class="action">Sleep</td><td>7-9 hours — where cortisol resets + T production happens</td></tr>
+                    <tr><td class="action">Stop overtraining</td><td>3-5 hard sessions with poor recovery = cortisol protocol</td></tr>
+                </table>
+            </div>
+            <div class="expand-hint">Click to expand full protocol →</div>
+        </div>
+
+        <!-- LEVER 5: HEMATOCRIT -->
+        <div class="lever l5" onclick="toggleLever(this)">
+            <div class="lever-header">
+                <div class="lever-num">5</div>
+                <div>
+                    <h3>Hematocrit & Blood Viscosity</h3>
+                    <div class="lever-subtitle">Gatekeeper for dose escalation — primary safety concern</div>
+                </div>
+            </div>
+            <table>
+                <tr><th>Level</th><th>Status</th><th>Action</th></tr>
+                <tr><td class="metric">&lt;50%</td><td><span class="badge optimal">Optimal</span></td><td>Clear to operate</td></tr>
+                <tr><td class="metric">>52-53%</td><td><span class="badge warning">Act</span></td><td class="danger">Do NOT increase dose</td></tr>
+                <tr><td class="metric">&gt;54%</td><td><span class="badge critical">STOP</span></td><td class="danger">Donate blood immediately</td></tr>
+            </table>
+            <div class="lever-content">
+                <h4 style="margin-bottom:10px;">Symptoms (Often Misattributed)</h4>
+                <p>Headaches, migraines, fatigue, brain fog, elevated BP — identical to every other TRT side effect. Men raise dose and make it worse.</p>
+                <h4 style="margin:16px 0 10px;">Management Protocol</h4>
+                <table>
+                    <tr><th>Action</th><th>Details</th></tr>
+                    <tr><td class="action">Blood Donation</td><td>Every 8-12 weeks when elevated — most direct, nothing replaces</td></tr>
+                    <tr><td class="action">Hydration</td><td>3-4 liters daily — mineralized water (Na, K, Mg)</td></tr>
+                    <tr><td class="action">Injection Frequency</td><td>Daily or EOD — blunts RBC overproduction significantly</td></tr>
+                    <tr><td class="action">Nattokinase</td><td>Per label — blood viscosity support</td></tr>
+                    <tr><td class="action">Fish Oil</td><td>3-5g EPA/DHA daily</td></tr>
+                    <tr><td class="action">Vitamin E</td><td>400 IU daily — cardiovascular support</td></tr>
+                </table>
+                <h4 style="margin:16px 0 10px;">Monitoring Schedule</h4>
+                <p>&lt;200mg: every 12 weeks. <strong>At 300mg: every 8 weeks.</strong></p>
+            </div>
+            <div class="expand-hint">Click to expand full protocol →</div>
+        </div>
+
+        <!-- DOSE ESCALATION -->
+        <div class="escalation">
+            <h2>Dose Escalation Blueprint</h2>
+            
+            <div class="step">
+                <h4>Step 1 — Confirm Baseline (Nothing Moves Forward Until All 5 Levers Optimal)</h4>
+                <ul>
+                    <li>E2: 20-30 pg/mL | Fasting insulin: &lt;5 | HOMA-IR: &lt;1.0 | Glucose: &lt;90</li>
+                    <li>Free T3: upper 3rd | Free T4: mid-to-upper | TSH: 1-2 | rT3: low</li>
+                    <li>AM Cortisol: 15-20 mcg/dL | AST/ALT: clean | Hematocrit: &lt;50%</li>
+                </ul>
+                <p style="font-size:0.85rem; color:var(--red); margin-top:8px;"><strong>Rule:</strong> Anything out of range — fix it first. Higher dose amplifies whatever is broken.</p>
+            </div>
+
+            <div class="step">
+                <h4>Step 2 — Jump to 200mg/week</h4>
+                <ul>
+                    <li>Clean jump — not 175, not 180. Straight to 200mg.</li>
+                    <li>Injection: Daily or EOD. Peak management critical at this dose.</li>
+                    <li>Adaptation window: 8-10 weeks before assessing.</li>
+                    <li>Retest at week 8: E2 + Hematocrit</li>
+                    <li>Nutrition + training dialed in — goal is lean muscle, not getting fat</li>
+                </ul>
+                <p style="font-size:0.85rem; color:var(--blue); margin-top:8px;">Companions at 200mg: Anavar, Primobolan/Masteron (DHT — no estrogen, no water retention), Deca (manage prolactin), IGF-LR3, Tesamorelin, CJC-1295, Hexarelin, MK-677</p>
+            </div>
+
+            <div class="step">
+                <h4>Step 3 — Move to 300mg (If Indicated)</h4>
+                <ul>
+                    <li>Preconditions: Week 8 blood clean, E2 controlled, Hct &lt;50%, liver stable</li>
+                    <li>250mg for 4-6 weeks → then 300mg</li>
+                    <li>8-10 week adaptation window at each stage</li>
+                    <li>AI use more likely and consistent — not optional at this dose</li>
+                    <li>Hematocrit monitoring → every 8 weeks</li>
+                </ul>
+                <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:8px;">If you're getting results at 200mg and feeling good and body composition is changing — there is no need to increase.</p>
+            </div>
+        </div>
+
+        <!-- QUICK REFERENCE -->
+        <div class="quick-ref">
+            <h3>Quick Reference Card</h3>
+            <div class="ref-grid">
+                <div class="ref-item"><div class="label">Optimal E2</div><div class="value">20-30 pg/mL</div></div>
+                <div class="ref-item"><div class="label">Fasting Insulin</div><div class="value">&lt;5 mIU/L</div></div>
+                <div class="ref-item"><div class="label">HOMA-IR</div><div class="value">&lt;1.0 (&gt;2.0 = problem)</div></div>
+                <div class="ref-item"><div class="label">Fasting Glucose</div><div class="value">&lt;90 mg/dL</div></div>
+                <div class="ref-item"><div class="label">TSH</div><div class="value">1.0-2.0</div></div>
+                <div class="ref-item"><div class="label">Free T3</div><div class="value">Upper 3rd of range</div></div>
+                <div class="ref-item"><div class="label">AM Cortisol (9am)</div><div class="value">15-20 mcg/dL</div></div>
+                <div class="ref-item"><div class="label">Hematocrit</div><div class="value">&lt;50% | &gt;54 = STOP</div></div>
+                <div class="ref-item"><div class="label">Body Fat Target</div><div class="value">&lt;15%</div></div>
+                <div class="ref-item"><div class="label">Fiber Daily</div><div class="value">30-40g</div></div>
+                <div class="ref-item"><div class="label">Sleep</div><div class="value">7-9 hours</div></div>
+                <div class="ref-item"><div class="label">Steps Daily</div><div class="value">8,000-10,000</div></div>
+                <div class="ref-item"><div class="label">Training</div><div class="value">3-5x/week</div></div>
+                <div class="ref-item"><div class="label">Ashwagandha</div><div class="value">600mg daily</div></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Data sourced from <a href="https://youtu.be/aztHsXG-IbQ">Nick Trigilli — YouTube</a></p>
+            <p style="margin-top:8px;">Back to <a href="https://blazefit.github.io/peptide-research-vault/">Blaze Peptide Research Vault</a></p>
+        </div>
+    </div>
+
+    <script>
+        function toggleLever(el) {
+            el.classList.toggle('expanded');
+        }
+    </script>
+</body>
+</html>
